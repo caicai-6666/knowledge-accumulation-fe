@@ -30,7 +30,7 @@ watch(locale, value => { if (typeof document === 'undefined' || !document.docume
     <!-- 缓存只属于当前用户；更换身份时淘汰旧工作台，避免复用其他用户的数据。 -->
     <Transition name="authentication-workspace" @before-leave="element => { element.inert = true }">
       <KeepAlive :max="1">
-        <WorkspaceLayout v-if="user && state === 'ready'" :key="user.userid" :user="user" :class="{ 'is-preparing': !workspaceVisible }" :inert="!workspaceVisible" :aria-hidden="!workspaceVisible" @ready="revealWorkspace">
+        <WorkspaceLayout v-if="user && state === 'ready'" :key="user.userid" :user="user" :class="{ 'is-preparing': !workspaceVisible }" :inert="!workspaceVisible" :aria-hidden="!workspaceVisible" @ready="revealWorkspace" @authentication-expired="retry">
           <template #assistant="{ active, rendered }">
             <KeepAlive><AssistantWorkspace :user="user" v-if="rendered" :active="active && state === 'ready'" @authentication-expired="retry" /></KeepAlive>
           </template>

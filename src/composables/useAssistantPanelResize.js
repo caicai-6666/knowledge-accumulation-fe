@@ -1,9 +1,19 @@
 import { nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 
-const CHAT_MIN_WIDTH = 360
-const TREE_MIN_WIDTH = 340
+export const CHAT_MIN_WIDTH = 640
+export const CHAT_COMPACT_MIN_WIDTH = 480
+export const TREE_MIN_WIDTH = 340
 const KEYBOARD_STEP = 24
 export const ASSISTANT_WIDTH_KEY = 'knowledge-accumulation.assistant.chat-width'
+export function computeDesktopBounds(workspaceWidth) {
+  if (!Number.isFinite(workspaceWidth) || workspaceWidth <= 0) {
+    return { stacked: false, min: CHAT_MIN_WIDTH, max: CHAT_MIN_WIDTH }
+  }
+  const stacked = workspaceWidth < CHAT_COMPACT_MIN_WIDTH + TREE_MIN_WIDTH
+  const max = Math.max(CHAT_COMPACT_MIN_WIDTH, Math.floor(workspaceWidth - TREE_MIN_WIDTH))
+  const min = Math.min(CHAT_MIN_WIDTH, max)
+  return { stacked, min, max }
+}
 function browserStorage() { try { return globalThis.localStorage } catch { return null } }
 function readWidth(storage) {
   try {
@@ -40,7 +50,8 @@ export function useAssistantPanelResize(active, { storage = browserStorage() } =
   function measure() {
     const rect = workspaceElement.value?.getBoundingClientRect()
     if (!rect?.width) return
-    const nextStacked = window.matchMedia('(max-width: 900px)').matches || rect.width < CHAT_MIN_WIDTH + TREE_MIN_WIDTH
+    const { stacked: narrowWorkspace, min, max } = computeDesktopBounds(rect.width)
+    const nextStacked = window.matchMedia('(max-width: 900px)').matches || narrowWorkspace
     if (nextStacked !== stacked.value) {
       stacked.value = nextStacked
       finishResize()
@@ -48,10 +59,11 @@ export function useAssistantPanelResize(active, { storage = browserStorage() } =
       return
     }
     if (stacked.value) { finishResize(); return }
-    bounds.value = { min: CHAT_MIN_WIDTH, max: rect.width - TREE_MIN_WIDTH }
+    bounds.value = { min, max }
     // 窄窗口只限制显示宽度，不改写用户偏好；放大或返回桌面后可恢复。
     if (!drag) chatWidth.value = preferredWidth === null ? null : clamp(preferredWidth)
-    displayedWidth.value = Math.round(chatWidth.value ?? chatElement.value?.getBoundingClientRect().width ?? CHAT_MIN_WIDTH)
+    const measured = chatWidth.value ?? chatElement.value?.getBoundingClientRect().width ?? min
+    displayedWidth.value = Math.round(clamp(measured))
   }
 
   function scheduleMeasure() {
@@ -116,6 +128,7 @@ export function useAssistantPanelResize(active, { storage = browserStorage() } =
     measure()
     observer = new ResizeObserver(scheduleMeasure)
     if (workspaceElement.value) observer.observe(workspaceElement.value)
+    if (chatElement.value) observer.observe(chatElement.value)
     window.addEventListener('resize', handleWindowResize)
     window.addEventListener('blur', finishResize)
   }

@@ -19,6 +19,7 @@
 | --- | --- |
 | [智能体问答与问答树](features/assistant.md) | 查看问答树、公开过程、移动端搜索、多选与置顶、接口边界及验证方式 |
 | [管理平台入口](features/platforms.md) | 查看平台选择、详情、空状态与当前数据边界 |
+| [用户意见反馈](features/feedback.md) | 查看信箱入口、反馈提交、截图上传、未读角标与接口边界 |
 
 ## 前端基础能力
 
@@ -39,7 +40,8 @@
 | [后端文档导航](../../knowledge-accumulation-be/description/readme.md) | 查找后端架构与能力说明 |
 | [API 导航](../../knowledge-accumulation-be/description/api/readme.md) | 查找已有接口及其请求、响应与错误语义 |
 | [探索问答 API](../../knowledge-accumulation-be/description/api/exploration.md) | 核对树、轮次、SSE 与取消/替代协议 |
-| [资源 API](../../knowledge-accumulation-be/description/api/resource.md) | 核对历史附件的归属校验与鉴权读取 |
+| [资源 API](../../knowledge-accumulation-be/description/api/resource.md) | 核对历史附件、头像与反馈截图的归属校验及鉴权读取 |
+| [用户需求反馈 API](../../knowledge-accumulation-be/description/api/feedback.md) | 核对反馈通道探活、提交、历史列表及已读确认契约 |
 | [人员登录 API](../../knowledge-accumulation-be/description/api/auth.md) | 核对现有人员认证契约 |
 | [平台查看 API](../../knowledge-accumulation-be/description/api/platform.md) | 核对平台摘要、管理人姓名与头像、存活状态及实时查询契约 |
 

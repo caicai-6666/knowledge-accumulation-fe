@@ -180,7 +180,48 @@ input { -webkit-user-select: text; user-select: text; }
   color: #25332b;
 }
 
-.workspace__tools { display: flex; align-items: center; justify-self: end; gap: 18px; min-width: 0; max-width: 100%; }
+.workspace__tools { display: flex; align-items: center; justify-self: end; gap: 14px; min-width: 0; max-width: 100%; }
+
+.workspace__feedback {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #587b6321;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 10px #1f3b3012;
+  cursor: pointer;
+  transition: box-shadow .18s, transform .18s, background .18s;
+}
+.workspace__feedback img { display: block; width: 23px; height: 23px; object-fit: contain; pointer-events: none; }
+.workspace__feedback:active { transform: translateY(0); }
+.workspace__feedback:focus-visible { outline: 3px solid #7063d8; outline-offset: 3px; }
+.workspace__feedback-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #d44d57;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .workspace__feedback:hover { transform: translateY(-2px); background: #eff6f1; box-shadow: 0 6px 15px #1f3b3024; }
+}
 
 .workspace__account {
   display: flex;
@@ -264,6 +305,8 @@ input { -webkit-user-select: text; user-select: text; }
   .workspace__brand h1 { font-size: 15px; }
   .workspace__nav-item { padding-block: 8px; }
   .workspace__account { padding-block: 4px; }
+  .workspace__feedback { width: 40px; height: 40px; }
+  .workspace__feedback img { width: 21px; height: 21px; }
 }
 
 @media (max-width: 640px) {
@@ -303,7 +346,7 @@ input { -webkit-user-select: text; user-select: text; }
 @media (prefers-reduced-motion: reduce) {
   .authentication-view-enter-active, .authentication-view-leave-active,
   .workspace, .authentication-workspace-enter-active, .authentication-workspace-leave-active { transition: none; }
-  .workspace__nav-slider, .workspace__track, .workspace__nav-item { transition: none; }
+  .workspace__nav-slider, .workspace__track, .workspace__nav-item, .workspace__feedback { transition: none; }
 }
 
 /* 移动端只保留会话工作台；可视视口同步兼容软键盘和浏览器工具栏。 */
@@ -352,6 +395,10 @@ input { -webkit-user-select: text; user-select: text; }
   .workspace__drawer-account::before { position: absolute; z-index: -1; inset: -24px 0 0; content: ''; pointer-events: none; background: linear-gradient(to bottom, #ffffff00, #ffffffd9 40%, #fffffff5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40%); mask-image: linear-gradient(to bottom, transparent, #000 40%); }
   .workspace__drawer-content { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; min-height: 0; margin-bottom: calc(-1 * var(--mobile-account-height)); }
   .workspace__drawer-identity { flex: 1; min-width: 0; }
+  .workspace__drawer-feedback { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 40px; padding: 0; background: transparent; border: 0; border-radius: 12px; cursor: pointer; }
+  .workspace__drawer-feedback img { display: block; width: 22px; height: 22px; object-fit: contain; pointer-events: none; }
+  .workspace__drawer-feedback .workspace__feedback-badge { top: 2px; right: 0; }
+  .workspace__drawer-feedback:focus-visible { outline: 2px solid #9285ba; outline-offset: 2px; }
   .workspace__settings-trigger { display: grid; place-items: center; flex: none; width: 36px; height: 40px; padding: 6px; color: #9a9ba1; background: transparent; border: 0; border-radius: 12px; cursor: pointer; }
   .workspace__settings-trigger svg { width: 22px; height: 22px; fill: currentColor; }
   .workspace__settings-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; background: transparent; border: 0; outline: 0; }

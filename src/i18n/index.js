@@ -26,6 +26,10 @@ const plurals = {
   '已收起 {value0} 个': p => `${p.value0} collapsed`,
   '{value0}后续 {value1} 个任务': p => `${p.value0} the next ${count(p.value1, 'task')}`,
   '{value0}后续 {value1} 个任务：{value2}': p => `${p.value0} the next ${count(p.value1, 'task')}: ${p.value2}`,
+  '{value0} 条': p => count(p.value0, 'item'),
+  '{value0} 张图': p => count(p.value0, 'image'),
+  '{value0} 张': p => count(p.value0, 'image'),
+  '意见反馈（{value0} 条未读处理结果）': p => `Feedback (${count(p.value0, 'unread update')})`,
 }
 
 // 仅对前端固定文案调用；插入的后端字段、用户输入和 Markdown 原文不再翻译。

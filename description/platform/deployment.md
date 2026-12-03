@@ -110,7 +110,7 @@ Nginx 保留 `/knowledge-accumulation/api/` 路径和 Bearer 头，不重试任�
 
 静态压缩与管理平台按需加载更新后，已重新构建隔离验证镜像，确认 JS/CSS 的 gzip 解压内容与原始响应一致、Vary/ETag/304 正常、缺失资源及子平台前缀返回 404；生产路径下管理平台分块可正常加载。API 保留 Bearer 且不压缩，SSE 首条事件仍在结束事件前到达。该验证镜像使用测试 CorpId，正式发布应使用部署配置重新构建。
 
-外层网关应将生产 `/knowledge-accumulation/` 转发到前端 24080，并保留 HTTPS 的 `X-Forwarded-Proto`。网关也需关闭 SSE 缓冲并设置足够的空闲超时。`/knowledge-accumulation/registry`、`/knowledge-accumulation/contract` 和 `/knowledge-accumulation/project-management` 必须优先转发至各自前端；当前统一入口容器对这三个前缀返回 404，不将子平台错误显示成统一入口。开发映射仍使用 Vite 和 `/dev`，生产容器不提供开发固定凭据路由。
+外层网关应将生产 `/knowledge-accumulation/` 转发到前端 24080，并保留 HTTPS 的 `X-Forwarded-Proto`。网关也需关闭 SSE 缓冲并设置足够的空闲超时。`/knowledge-accumulation/registry`、`/knowledge-accumulation/contract`、`/knowledge-accumulation/project-management` 和 `/knowledge-accumulation/ops-platform` 必须优先转发至各自前端；当前统一入口容器对这四个前缀返回 404，不将子平台错误显示成统一入口。开发映射仍使用 Vite 和 `/dev`，生产容器不提供开发固定凭据路由。
 
 代理和缓存指令以 [Nginx 代理模块](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)及[响应头模块](https://nginx.org/en/docs/http/ngx_http_headers_module.html)为参考。
 

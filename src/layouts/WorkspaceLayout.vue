@@ -1,17 +1,20 @@
 <script setup>
-import { t, uiText, localizedRef } from '../i18n/index.js'
+import { t, uiText, localizedRef, locale } from '../i18n/index.js'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, ref, watch } from 'vue'
 const logoUrl = new URL('../assets/logo.webp', import.meta.url).href
 import UserAvatar from '../components/UserAvatar.vue'
 import BrandTitle from '../components/BrandTitle.vue'
 import LanguageSwitch from '../components/LanguageSwitch.vue'
+import FeedbackDialog from '../components/FeedbackDialog.vue'
 import { waitForWorkspaceReady } from '../services/workspaceReady.js'
 import { useMobileLayout } from '../composables/useMobileLayout.js'
 import { installEdgeListGesture, setMobileBackGesturesEnabled, closeMobileWorkspace } from '../services/mobileNavigation.js'
+import { listFeedbacks } from '../services/feedbackApi.js'
 const treeIconUrl = new URL('../assets/tree.webp', import.meta.url).href
+const mailboxUrl = new URL('../assets/mailbox.webp', import.meta.url).href
 
 const props = defineProps({ user: { type: Object, default: null } })
-const emit = defineEmits(['ready'])
+const emit = defineEmits(['ready', 'authentication-expired'])
 const rootRef = ref(null)
 let preparation
 async function prepareWorkspace() {
@@ -56,7 +59,7 @@ function resumeMobileNavigation() {
   navigationActive = true
   queueNativeGestureState(false)
   removeEdgeGesture = installEdgeListGesture(rootRef.value, {
-    enabled: () => navigationActive && mobile.value && drawerSide.value !== 'right' && !searching.value,
+    enabled: () => navigationActive && mobile.value && drawerSide.value !== 'right' && !searching.value && !feedbackOpen.value,
     isListOpen: () => drawerSide.value === 'left',
     close: closeDrawer,
     open: () => openDrawer('left', { currentTarget: logoTrigger.value }),
@@ -168,6 +171,62 @@ function readSection() {
 const activeSection = ref(readSection())
 const activeIndex = computed(() => sections.value.findIndex(section => section.id === activeSection.value))
 const renderedSections = ref([activeSection.value])
+
+const feedbackMounted = ref(false)
+const feedbackOpen = ref(false)
+const feedbackUnreadCount = ref(0)
+const feedbackTrigger = ref(null)
+const mobileFeedbackTrigger = ref(null)
+let activeFeedbackTrigger = null
+let feedbackCountController = null
+
+function buildFeedbackPageContext() {
+  const path = `${window.location.pathname}${window.location.search}${window.location.hash}`.slice(0, 512) || '/'
+  const sectionLabel = sections.value[activeIndex.value]?.label || ''
+  const title = sectionLabel ? `${t('知更')} - ${sectionLabel}` : t('知更')
+  return { pageUrl: path, pageTitle: title.slice(0, 128) }
+}
+const feedbackPageContext = ref(buildFeedbackPageContext())
+watch([activeSection, locale], () => {
+  feedbackPageContext.value = buildFeedbackPageContext()
+})
+
+async function loadFeedbackUnreadCount() {
+  feedbackCountController?.abort()
+  const controller = new AbortController()
+  feedbackCountController = controller
+  try {
+    const result = await listFeedbacks({ limit: 1, offset: 0, signal: controller.signal })
+    if (feedbackCountController === controller) feedbackUnreadCount.value = result.unreadCount
+  } catch (error) {
+    if (feedbackCountController === controller && error?.status === 401) {
+      emit('authentication-expired')
+    }
+  } finally {
+    if (feedbackCountController === controller) feedbackCountController = null
+  }
+}
+
+function openFeedback(event) {
+  activeFeedbackTrigger = event?.currentTarget || (mobile.value ? mobileFeedbackTrigger.value : feedbackTrigger.value)
+  if (settingsOpen.value) settingsOpen.value = false
+  feedbackPageContext.value = buildFeedbackPageContext()
+  feedbackMounted.value = true
+  feedbackOpen.value = true
+}
+
+function closeFeedback() {
+  feedbackOpen.value = false
+  const target = activeFeedbackTrigger
+  activeFeedbackTrigger = null
+  if (target?.isConnected && !target.closest('[inert]')) target.focus({ preventScroll: true })
+}
+
+function handleFeedbackVisibilityChange() {
+  if (typeof document !== 'undefined' && !document.hidden && !feedbackOpen.value) {
+    void loadFeedbackUnreadCount()
+  }
+}
 let leaveTimer
 function syncSection() { activeSection.value = readSection() }
 function finishPageTransition(event) {
@@ -185,9 +244,15 @@ watch(mobile, () => { syncSection(); finishPageTransition() })
 function resumeNavigation() {
   syncSection()
   window.addEventListener('hashchange', syncSection)
+  document.addEventListener('visibilitychange', handleFeedbackVisibilityChange)
+  void loadFeedbackUnreadCount()
 }
 function pauseNavigation() {
   window.removeEventListener('hashchange', syncSection)
+  document.removeEventListener('visibilitychange', handleFeedbackVisibilityChange)
+  feedbackCountController?.abort()
+  feedbackCountController = null
+  feedbackOpen.value = false
   finishPageTransition()
 }
 onMounted(resumeNavigation)
@@ -213,6 +278,21 @@ onBeforeUnmount(pauseNavigation)
       </Teleport>
       <footer v-if="mobile" :inert="searching || selecting" :aria-hidden="searching || selecting" class="workspace__drawer-account" :aria-label="t('用户')">
         <div ref="accountHost" class="workspace__drawer-identity"></div>
+        <button
+          ref="mobileFeedbackTrigger"
+          type="button"
+          class="workspace__drawer-feedback"
+          :aria-label="feedbackUnreadCount > 0 ? t('意见反馈（{value0} 条未读处理结果）', { value0: feedbackUnreadCount }) : t('意见反馈')"
+          aria-haspopup="dialog"
+          :aria-expanded="feedbackOpen"
+          :title="feedbackUnreadCount > 0 ? t('意见反馈（{value0} 条未读处理结果）', { value0: feedbackUnreadCount }) : t('意见反馈')"
+          @click="openFeedback"
+        >
+          <img :src="mailboxUrl" alt="" draggable="false" />
+          <span v-if="feedbackUnreadCount > 0" class="workspace__feedback-badge" aria-hidden="true">
+            {{ feedbackUnreadCount > 99 ? '99+' : feedbackUnreadCount }}
+          </span>
+        </button>
         <button ref="settingsTrigger" type="button" class="workspace__settings-trigger" :aria-label="t('设置')" :aria-expanded="settingsOpen" @click="settingsOpen = !settingsOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></button>
       </footer>
     </div>
@@ -247,6 +327,22 @@ onBeforeUnmount(pauseNavigation)
           <button type="button" class="workspace__tree-trigger" :aria-label="t('查看问答树')" aria-haspopup="dialog" aria-controls="mobile-question-tree" :aria-expanded="drawerSide === 'right'" @click="openDrawer('right', $event)"><img :src="treeIconUrl" alt="" width="28" height="28" draggable="false" /></button>
         </div>
         <span v-show="!mobile"><Teleport :to="languageHost || 'body'" :disabled="!mobile || !languageHost"><LanguageSwitch /></Teleport></span>
+        <button
+          v-if="!mobile"
+          ref="feedbackTrigger"
+          type="button"
+          class="workspace__feedback"
+          :aria-label="feedbackUnreadCount > 0 ? t('意见反馈（{value0} 条未读处理结果）', { value0: feedbackUnreadCount }) : t('意见反馈')"
+          aria-haspopup="dialog"
+          :aria-expanded="feedbackOpen"
+          :title="feedbackUnreadCount > 0 ? t('意见反馈（{value0} 条未读处理结果）', { value0: feedbackUnreadCount }) : t('意见反馈')"
+          @click="openFeedback"
+        >
+          <img :src="mailboxUrl" alt="" draggable="false" />
+          <span v-if="feedbackUnreadCount > 0" class="workspace__feedback-badge" aria-hidden="true">
+            {{ feedbackUnreadCount > 99 ? '99+' : feedbackUnreadCount }}
+          </span>
+        </button>
         <Teleport :to="accountHost || 'body'" :disabled="!mobile || !accountHost">
           <div class="workspace__account">
             <span class="workspace__caption">{{ user?.name || user?.userid || t('企业知识统一入口') }}</span>
@@ -274,5 +370,14 @@ onBeforeUnmount(pauseNavigation)
     </div>
     <button v-if="drawerSide" type="button" class="workspace__drawer-dismiss" tabindex="-1" :aria-label="t('返回问答')" @click="closeDrawer"></button>
     </div>
+    <FeedbackDialog
+      v-if="feedbackMounted"
+      :open="feedbackOpen"
+      :page-context="feedbackPageContext"
+      :feedback-unread-count="feedbackUnreadCount"
+      @unread-count-change="feedbackUnreadCount = $event"
+      @authentication-expired="emit('authentication-expired')"
+      @close="closeFeedback"
+    />
   </section>
 </template>

@@ -1,8 +1,13 @@
 const contractIconUrl = new URL('../assets/contract.webp', import.meta.url).href
 const registryIconUrl = new URL('../assets/registry.webp', import.meta.url).href
 const projectManagementIconUrl = new URL('../assets/project-management.webp', import.meta.url).href
+const opsPlatformIconUrl = new URL('../assets/ops-platform.webp', import.meta.url).href
 
 const presentation = {
+  'ops-platform': {
+    iconUrl: opsPlatformIconUrl,
+    entryUrl: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/ops-platform/`,
+  },
   'project-management': {
     iconUrl: projectManagementIconUrl,
     entryUrl: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/project-management/`,

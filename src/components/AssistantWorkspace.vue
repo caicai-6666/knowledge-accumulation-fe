@@ -280,8 +280,8 @@ onBeforeUnmount(() => { scrollDisposed = true; ++positioningRevision; scrollFoll
 </script>
 
 <template>
-  <div ref="workspaceElement" class="assistant-workspace" :class="{ 'is-resizing': resizing, 'is-stacked': stacked }" :style="chatWidth === null ? {} : { '--assistant-chat-width': `${chatWidth}px` }">
-    <section id="assistant-chat-panel" ref="chatElement" class="agent-chat" aria-labelledby="agent-chat-title">
+  <div ref="workspaceElement" class="assistant-workspace" :class="{ 'is-resizing': resizing, 'is-stacked': stacked }" :style="stacked ? {} : { '--assistant-chat-min-width': `${bounds.min}px`, ...(chatWidth === null ? {} : { '--assistant-chat-width': `${chatWidth}px` }) }">
+    <section id="assistant-chat-panel" ref="chatElement" class="agent-chat" :class="{ 'is-compact-composer': !stacked && displayedWidth > 0 && displayedWidth < 600 }" aria-labelledby="agent-chat-title">
       <header class="agent-chat__header" :aria-busy="loading || listLoading">
         <div class="agent-chat__tree-picker">
           <span id="agent-chat-title">{{ t('问答树选择') }}</span>
@@ -354,7 +354,7 @@ onBeforeUnmount(() => { scrollDisposed = true; ++positioningRevision; scrollFoll
             </button>
           </div>
           <input ref="attachmentInput" type="file" multiple :accept="ATTACHMENT_ACCEPT" hidden @change="chooseAttachments" />
-          <span role="status">{{ submitting ? t('正在提交，上传并处理附件…') : cancelling ? t('正在停止…') : convertingAttachments ? t('正在检查附件…') : pendingHere ? hasComposerInput ? t('Shift + Enter 加入队列') : t('正在生成回答…') : t('Enter 换行 · 点击按钮发送') }}</span>
+          <span role="status" :title="submitting ? t('正在提交，上传并处理附件…') : cancelling ? t('正在停止…') : convertingAttachments ? t('正在检查附件…') : pendingHere ? hasComposerInput ? t('Shift + Enter 加入队列') : t('正在生成回答…') : t('Enter 换行 · 点击按钮发送')">{{ submitting ? t('正在提交，上传并处理附件…') : cancelling ? t('正在停止…') : convertingAttachments ? t('正在检查附件…') : pendingHere ? hasComposerInput ? t('Shift + Enter 加入队列') : t('正在生成回答…') : t('Enter 换行 · 点击按钮发送') }}</span>
           <div class="agent-chat__submit-controls">
             <AdvanceModeSwitch v-model="advanceMode" :disabled="!canAdvance" :active="active" />
             <div class="agent-chat__reasoning-send">
@@ -408,7 +408,7 @@ onBeforeUnmount(() => { scrollDisposed = true; ++positioningRevision; scrollFoll
 .agent-chat__service-status { display: flex; align-items: center; justify-content: space-between; flex: none; gap: 12px; margin: 0 30px 10px; padding: 10px 12px; color: #789082; background: #ffffff80; border-radius: 10px; font-size: 12px; line-height: 1.6; }
 .agent-chat__service-status.is-error { color: #9b655e; background: #fcf0edb3; }
 .agent-chat__service-status button { flex: none; padding: 3px 6px; color: inherit; background: transparent; border: 0; text-decoration: underline; }
-.assistant-workspace { position: relative; display: grid; grid-template-columns: minmax(360px, var(--assistant-chat-width, 1.08fr)) minmax(340px, 1fr); height: 100%; min-height: 0; }
+.assistant-workspace { position: relative; display: grid; grid-template-columns: minmax(var(--assistant-chat-min-width, 640px), var(--assistant-chat-width, 1.08fr)) minmax(340px, 1fr); height: 100%; min-height: 0; }
 .assistant-workspace.is-resizing { cursor: col-resize; user-select: none; }
 .assistant-workspace.is-resizing :deep(*) { cursor: col-resize !important; user-select: none; }
 .assistant-workspace > :deep(.question-tree) { border-left: 0; }
@@ -664,10 +664,15 @@ button { font: inherit; cursor: pointer; }
 @keyframes reasoning-liquid { 0% { transform: translate(-9%, -8%) rotate(-12deg) scale(.92); opacity: .65; } 50% { transform: translate(9%, 6%) rotate(12deg) scale(1.12); opacity: .95; } 100% { transform: translate(-3%, 10%) rotate(-6deg) scale(1); opacity: .75; } }
 @keyframes reasoning-breathe { 0%, 100% { box-shadow: inset 0 0 0 1px #a597df55, 0 1px 5px #7970b51f; } 50% { box-shadow: inset 0 0 0 1px #a597df80, 0 0 7px #a59ae04d, 0 0 3px #eca2c838; } }
 @media (prefers-reduced-motion: reduce) { .agent-chat__reasoning-option > span, .agent-chat__reasoning-highlight, .agent-chat__reasoning-liquid::before, .agent-chat__reasoning-liquid::after { transition: none; animation: none; } }
-.agent-chat__composer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.agent-chat__submit-controls { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; max-width: 100%; gap: 10px 14px; margin-left: auto; }
+.agent-chat__composer-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px 10px; min-width: 0; }
+.agent-chat__submit-controls { display: flex; flex: none; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 10px 12px; margin-left: auto; }
 .agent-chat__reasoning-send { display: flex; flex: none; align-items: center; gap: 10px; }
-.agent-chat__composer-actions > span { flex: 1; min-width: 130px; color: #b1b9b2; font-size: 9px; }
+.agent-chat__composer-actions > span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b1b9b2; font-size: 9px; }
+.agent-chat.is-compact-composer .agent-chat__composer-actions { gap: 8px; }
+.agent-chat.is-compact-composer .agent-chat__composer-actions > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.agent-chat.is-compact-composer .agent-chat__submit-controls { gap: 10px; }
+.agent-chat.is-compact-composer .agent-chat__reasoning-send { gap: 8px; }
+.agent-chat.is-compact-composer .agent-chat__reasoning { gap: 6px; --reasoning-option-width: 44px; }
 .agent-chat__send { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; color: #f4fbf7; background: #2d4b3e; border: 0; border-radius: 50%; box-shadow: 0 8px 18px #28473a2b; }
 @media (hover: hover) and (pointer: fine) { .agent-chat__send:hover:not(:disabled) { background: #416b59; } }
 .agent-chat__send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -715,7 +720,7 @@ button:focus-visible, select:focus-visible, .agent-chat__messages:focus-visible 
   .agent-chat__submit-controls > :deep(.advance-mode) { grid-column: 2; grid-row: 1; justify-self: end; }
   .agent-chat__reasoning-send { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 10px; min-width: 0; }
   .agent-chat__reasoning { min-width: 0; gap: 7px; }
-  .agent-chat__composer-actions > span { grid-column: 1 / -1; grid-row: 3; min-width: 0; font-size: 9px; text-align: center; }
+  .agent-chat__composer-actions > span { grid-column: 1 / -1; grid-row: 3; min-width: 0; overflow: visible; white-space: normal; font-size: 9px; text-align: center; }
   .agent-chat__service-status { margin: 0 16px 8px; }
 }
 @media (max-width: 900px) {
